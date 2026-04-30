@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-service
+  namespace: library
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: order-service
+  template:
+    metadata:
+      labels:
+        app: order-service
+    spec:
+      containers:
+        - name: order-service
+          image: order-service:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8083
+          env:
+            - name: DB_URL
+              value: jdbc:postgresql://postgres:5432/library_db
+            - name: DB_USER
+              value: user
+            - name: DB_PASSWORD
+              value: password
+            
+            # - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
+            #   value: http://keycloak:8080/realms/library
+
+            - name: KEYCLOAK_URL
+              value: http://api.library.localhost/realms/library
+            
+            - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI
+              value: http://keycloak:8080/realms/library/protocol/openid-connect/certs
+
+            - name: PAYMENT_URL
+              value: http://payment-provider:8082
+            - name: LIBRARY_BACKEND_URL
+              value: http://library-backend:8081
+            - name: FRONTEND_URL
+              value: http://api.library.localhost/app/
+            - name: ORDER_SERVICE_URL
+              value: http://order-service:8083
+
+            - name: KAFKA_URL
+              value: http://kafka:9092
+              
+            # ####DEBUG#####
+            # - name: LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY
+            #   value: "TRACE"
+
+            # - name: LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_SECURITY_OAUTH2
+            #   value: "TRACE"
+
+            # - name: LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB_CLIENT_RESTTEMPLATE
+            #   value: "DEBUG"
+
+            # - name: LOGGING_LEVEL_ORG_SPRINGFRAMEWORK_WEB
+            #   value: "DEBUG"
+
+              
+--- 
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-service
+  namespace: library
+spec:
+  selector:
+    app: order-service
+  ports:
+    - port: 8083              

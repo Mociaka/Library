@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio
+  namespace: library
+spec:
+  selector:
+    app: minio
+  ports:
+    - name: api
+      port: 9000
+      targetPort: 9000
+    - name: console
+      port: 9001
+      targetPort: 9001
+--- 
+apiVersion: apps/v1
+kind: StatefulSet # Змінено з Deployment
+metadata:
+  name: minio
+  namespace: library
+spec:
+  serviceName: "minio" # Обов'язкове поле для StatefulSet
+  replicas: 1
+  selector:
+    matchLabels:
+      app: minio
+  template:
+    metadata:
+      labels:
+        app: minio
+    spec:
+      containers:
+        - name: minio
+          image: minio/minio
+          args: ["server", "/data", "--console-address", ":9001"]
+          env:
+            - name: MINIO_ROOT_USER
+              value: "admin"
+            - name: MINIO_ROOT_PASSWORD
+              value: "password123"
+            - name: MINIO_API_CORS_ALLOW_ORIGIN
+              value: "*"
+          ports:
+            - containerPort: 9000
+            - containerPort: 9001
+          # Підключаємо диск до контейнера
+          volumeMounts:
+            - name: minio-data
+              mountPath: /data
+  # Створюємо запит на постійний диск
+  volumeClaimTemplates:
+    - metadata:
+        name: minio-data
+      spec:
+        accessModes: [ "ReadWriteOnce" ]
+        resources:
+          requests:
+            storage: 1Gi # Розмір диска для ваших файлів (можна змінити)

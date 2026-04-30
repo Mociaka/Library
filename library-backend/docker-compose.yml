@@ -1,0 +1,141 @@
+version: "3.8"
+
+services:
+
+  # ---------------- DATABASE ----------------
+  postgres:
+    image: postgres:15
+    container_name: postgres
+    restart: always
+    environment:
+      POSTGRES_DB: library_db
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+    ports:
+      - "5432:5432"
+    networks:
+      - backend
+
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: keycloak
+    command: start-dev
+    ports:
+      - "8080:8080"
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+
+  minio:
+    image: minio/minio:latest
+    container_name: minio
+    restart: unless-stopped
+
+    ports:
+      - "9000:9000"   # API
+      - "9001:9001"   # Web Console
+
+    environment:
+      MINIO_ROOT_USER: admin
+      MINIO_ROOT_PASSWORD: password123
+      MINIO_API_CORS_ALLOW_ORIGIN: "*"
+
+    command: server /data --console-address ":9001"
+
+    volumes:
+      - minio_data:/data
+
+  # ---------------- LIBRARY FRONTEND ----------------
+  library-frontend:
+    image: library-frontend:latest
+    container_name: library-frontend
+    ports:
+      - "3000:80"
+
+    networks:
+      - backend
+
+  # ---------------- LIBRARY BACKEND ----------------
+  library-backend:
+    image: library-backend:latest
+    container_name: library-backend
+    ports:
+      - "8081:8081"
+    depends_on:
+      - postgres
+      - keycloak
+      - minio
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/library_db
+      DB_USER: user
+      DB_PASSWORD: password
+
+      KEYCLOAK_URL: http://keycloak:8080/realms/library
+      KEYCLOAK_TOKEN_URL: http://keycloak:8080/realms/library/protocol/openid-connect/token
+
+      FILE_SERVICE_URL: http://minio:9000
+      FILE_SERVICE_ACCESS_KEY: admin
+      FILE_SERVICE_SECRET_KEY: password123
+
+      FRONT_END_URL: http://frontend:3000
+      ORDER_SERVICE_URL: http://order-service:8083
+    networks:
+      - backend
+
+  # ---------------- ORDER SERVICE ----------------
+  order-service:
+    image: order-service:latest
+    container_name: order-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      - postgres
+      - keycloak
+      - payment-provider
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/library_db
+      DB_USER: user
+      DB_PASSWORD: password
+
+      KEYCLOAK_URL: http://keycloak:8080/realms/library
+
+      PAYMENT_URL: http://payment-provider:8082
+      LIBRARY_BACKEND_URL: http://library-backend:8081
+      FRONTEND_URL: http://frontend:3000
+    networks:
+      - backend
+
+  # ---------------- PAYMENT PROVIDER ----------------
+  payment-provider:
+    image: payment-provider:latest
+    container_name: payment-provider
+    ports:
+      - "8082:8082"
+    depends_on:
+      - postgres
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/library_db
+      DB_USER: user
+      DB_PASSWORD: password
+
+      MONO_API_TOKEN: uz5xDWi6pZEKzu1oW73BuPBt-QhTw2YxephVhqw93Ccg
+      MY_MONO_ID: cLp4pH2iSm2QPQi6DhmwLw
+
+      PAYMENT_PROVIDER_URL: http://payment-provider:8082
+      FRONT_END_URL: http://frontend:3000
+    networks:
+      - backend
+
+
+volumes:
+  keycloak_data:
+  minio_data:
+# ---------------- NETWORK ----------------
+networks:
+  backend:
+    driver: bridge
+
+

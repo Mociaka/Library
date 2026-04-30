@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Payment</title>
+    <meta charset="UTF-8">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            width: 420px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            margin-bottom: 20px;
+        }
+
+        .field {
+            background: #f1f3f5;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #45a049;
+        }
+
+        .link-btn {
+            display: block;
+            margin-top: 15px;
+            text-align: center;
+            background: #007bff;
+            padding: 10px;
+            color: white;
+            border-radius: 8px;
+            text-decoration: none;
+        }
+
+        .link-btn:hover {
+            background: #0069d9;
+        }
+
+        details {
+            margin-top: 20px;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 8px;
+        }
+
+        summary {
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        img {
+            width: 100%;
+            margin-top: 10px;
+            border-radius: 8px;
+        }
+
+        .status {
+            margin-top: 10px;
+            font-weight: bold;
+        }
+    </style>
+
+    <script>
+        function copyText(text) {
+            navigator.clipboard.writeText(text);
+            // alert("Скопійовано: " + text);
+        }
+    </script>
+</head>
+<body>
+
+<div class="card">
+
+    <h1>Оплата</h1>
+
+    <p><b>Сума:</b> <span th:text="${amount}"></span> грн</p>
+
+    <div class="field">
+        <span id="card">4441 1110 4876 2573</span>
+        <button onclick="copyText(document.getElementById('card').innerText)">
+            Копіювати
+        </button>
+    </div>
+
+    <div class="field">
+        <span id="comment" th:text="${commentTransactionId}"></span>
+        <button onclick="copyText(document.getElementById('comment').innerText)">
+            Копіювати
+        </button>
+    </div>
+
+    <p class="status" th:text="${status}"></p>
+
+    <a class="link-btn" th:href="@{/api/payment/pay(id=${id})}">
+        Перевірити оплату
+    </a>
+
+    <details>
+        <summary>Куди вставляти коментар?</summary>
+        <p>Вставте коментар у поле "Коментар до платежу" у вашому банку.</p>
+
+        <!-- ВСТАВ СВІЙ СКРІНШОТ -->
+        <img src="/images/payment-example.png" alt="Приклад">
+    </details>
+
+</div>
+
+</body>
+</html>

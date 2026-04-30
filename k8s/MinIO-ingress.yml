@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: minio-ingress
+  namespace: library
+  annotations:
+    nginx.ingress.kubernetes.io/upstream-vhost: "minio:9000"
+    nginx.ingress.kubernetes.io/proxy-body-size: "100m"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: api.library.localhost
+      http:
+        paths:
+          - path: /images
+            pathType: Prefix
+            backend:
+              service:
+                name: minio
+                port:
+                  number: 9000
+          - path: /files
+            pathType: Prefix
+            backend:
+              service:
+                name: minio
+                port:
+                  number: 9000

@@ -1,0 +1,23 @@
+cd "C:\Users\user\Desktop\mega-project\library-backend"
+mvn clean install -DskipTests
+docker build -t library-backend .
+kubectl rollout restart deployment library-backend -n library
+
+
+cd "C:\Users\user\Desktop\mega-project\order-service"
+mvn clean install -DskipTests
+docker build -t order-service .
+kubectl rollout restart deployment order-service -n library
+
+
+cd "C:\Users\user\Desktop\mega-project\paymentProvider"
+mvn clean install -DskipTests
+docker build -t payment-provider .
+kubectl rollout restart deployment payment-provider -n library
+
+
+cd "C:\Users\user\Desktop\mega-project\library-frontend"
+#mvn clean install -DskipTests
+docker build -t library-frontend .
+kubectl rollout restart deployment library-frontend -n library
+

@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  namespace: library
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: keycloak
+  template:
+    metadata:
+      labels:
+        app: keycloak
+    spec:
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:24.0
+          args: ["start-dev"] 
+          env:
+            # 1. Указываем тип базы данных
+            - name: KC_DB
+              value: "postgres"
+
+            # 2. Адрес подключения (JDBC URL)
+            # Формат: jdbc:postgresql://<service-name>.<namespace>:5432/<db-name>
+            - name: KC_DB_URL
+              value: "jdbc:postgresql://postgres.library.svc.cluster.local:5432/keycloak"
+            
+            # 3. Учетные данные (замените на свои реальные из конфига Postgres)
+            # ВИКОРИСТОВУЄМО РЕАЛЬНІ ДАНІ З ВАШОГО POSTGRES YAML:
+            - name: KC_DB_USERNAME
+              value: "user" 
+            - name: KC_DB_PASSWORD
+              value: "password"
+
+            # Параметры админки и хоста
+            - name: KEYCLOAK_ADMIN
+              value: "admin"
+            - name: KEYCLOAK_ADMIN_PASSWORD
+              value: "admin"
+            - name: KC_HOSTNAME
+              value: "api.library.localhost"
+            - name: KC_PROXY
+              value: "edge"
+            - name: KC_HTTP_ENABLED
+              value: "true"
+          ports:
+            - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  namespace: library
+spec:
+  selector:
+    app: keycloak
+  ports:
+    - port: 8080
+      targetPort: 8080
